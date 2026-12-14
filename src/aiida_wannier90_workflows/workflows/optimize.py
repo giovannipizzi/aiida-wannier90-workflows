@@ -1021,7 +1021,7 @@ class Wannier90OptimizeWorkChain(
             self.ctx.current_folder = workchain.outputs.remote_folder
         else:
             self.ctx.current_folder_up = workchain[0].outputs.remote_folder
-            self.ctx.current_folder_down = workchain[1].output.remote_folder
+            self.ctx.current_folder_down = workchain[1].outputs.remote_folder
         return None
 
     def results(self):

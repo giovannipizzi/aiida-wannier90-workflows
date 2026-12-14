@@ -83,3 +83,37 @@ def test_prepare_wannier90_plot_inputs_spin_collinear(
         f"/path/pw2wannier90_{spin}/UNK*",
         ".",
     ) in [tuple(_) for _ in inputs["settings"]["additional_remote_symlink_list"]]
+
+
+def test_inspect_wannier90_plot_spin_collinear(
+    generate_workchain,
+    generate_inputs_wannier90,
+    fixture_localhost,
+    generate_remote_data,
+):  # pylint: disable=redefined-outer-name
+    """Test that a successful plot step stores the remote folder of each spin channel."""
+    inputs = generate_inputs_wannier90()
+    inputs["optimize_disproj"] = orm.Bool(False)
+    workchain = generate_workchain("wannier90_workflows.optimize", inputs)
+    assert workchain.setup() is None
+    workchain.ctx.spin_collinear = True
+
+    remote_folders = {}
+    for spin in ("up", "down"):
+        plot = orm.WorkflowNode()
+        plot.set_process_state(ProcessState.FINISHED)
+        plot.set_exit_status(0)
+        plot.store()
+        remote = generate_remote_data(
+            computer=fixture_localhost, remote_path=f"/path/plot_{spin}"
+        )
+        remote.store()
+        remote.base.links.add_incoming(
+            plot, link_type=LinkType.RETURN, link_label="remote_folder"
+        )
+        workchain.ctx[f"workchain_wannier90_plot_{spin}"] = plot
+        remote_folders[spin] = remote
+
+    assert workchain.inspect_wannier90_plot() is None
+    assert workchain.ctx.current_folder_up == remote_folders["up"]
+    assert workchain.ctx.current_folder_down == remote_folders["down"]
